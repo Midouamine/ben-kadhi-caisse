@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEN KADHI CAISSE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f2f4f7;color:#172033}
+header{background:#142b4a;color:white;padding:20px;text-align:center}
+header h2{margin:0 0 6px}
+main{padding:15px;max-width:850px;margin:auto}
+h3{margin:10px 0}
+.products{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.product,.panel{background:white;padding:15px;border-radius:12px;box-shadow:0 2px 8px #0001}
+.product button{width:100%;margin-top:10px}
+button{border:0;border-radius:8px;padding:12px;background:#1769aa;color:white;font-size:16px;cursor:pointer}
+button:active{opacity:.8}
+.panel{margin-top:15px}
+input{width:100%;padding:12px;border:1px solid #ccd3dc;border-radius:8px;margin:7px 0;font-size:16px}
+.line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee}
+.total{font-size:22px;font-weight:bold;color:#1769aa}
+.small{color:#667085;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h2>BEN KADHI CAISSE</h2>
+<div>نظام البيع وإدارة الصندوق</div>
+</header>
+<main>
+<h3>المنتجات</h3>
+<div class="products" id="products"></div>
+
+<div class="panel">
+<h3>🛒 سلة المبيعات</h3>
+<div id="cart">السلة فارغة</div>
+<div class="line total"><span>المجموع</span><span id="total">0.00 د.ت</span></div>
+<label>المبلغ المدفوع</label>
+<input id="paid" type="number" min="0" step="0.01" placeholder="أدخل المبلغ">
+<div class="line"><span>الباقي للحريف</span><strong id="change">0.00 د.ت</strong></div>
+<button onclick="finishSale()">تأكيد البيع</button>
+</div>
+
+<div class="panel">
+<h3>📊 تقرير اليوم</h3>
+<div class="line"><span>عدد المبيعات</span><strong id="count">0</strong></div>
+<div class="line"><span>مجموع المداخيل</span><strong id="revenue">0.00 د.ت</strong></div>
+<button onclick="showReport()">تحديث التقرير</button>
+</div>
+<p class="small">BEN KADHI CAISSE — النسخة التجريبية الأولى</p>
+</main>
+
+<script>
+const items=[
+{name:"Pizza Margherita",price:12},
+{name:"Pizza 4 Fromages",price:18},
+{name:"Croissant",price:1.5},
+{name:"Coca-Cola",price:3},
+{name:"Sandwich",price:7},
+{name:"Eau",price:1}
+];
+let cart=[];
+let sales=JSON.parse(localStorage.getItem("bkc_sales")||"[]");
+
+function money(n){return Number(n).toFixed(2)+" د.ت"}
+
+function renderProducts(){
+document.getElementById("products").innerHTML=items.map((p,i)=>
+`<div class="product"><strong>${p.name}</strong><p>${money(p.price)}</p><button onclick="add(${i})">إضافة للسلة +</button></div>`
+).join("");
+}
+function add(i){cart.push(items[i]);renderCart()}
+function renderCart(){
+let el=document.getElementById("cart");
+el.innerHTML=cart.length?cart.map((p,i)=>
+`<div class="line"><span>${p.name}</span><span>${money(p.price)} <button onclick="removeItem(${i})">×</button></span></div>`
+).join(""):"السلة فارغة";
+let t=cart.reduce((s,p)=>s+p.price,0);
+document.getElementById("total").textContent=money(t);
+updateChange();
+}
+function removeItem(i){cart.splice(i,1);renderCart()}
+function updateChange(){
+let t=cart.reduce((s,p)=>s+p.price,0);
+let paid=Number(document.getElementById("paid").value)||0;
+document.getElementById("change").textContent=money(Math.max(0,paid-t));
+}
+document.getElementById("paid").addEventListener("input",updateChange);
+
+function finishSale(){
+let total=cart.reduce((s,p)=>s+p.price,0);
+let paid=Number(document.getElementById("paid").value)||0;
+if(!cart.length){alert("السلة فارغة");return}
+if(paid<total){alert("المبلغ المدفوع غير كافٍ");return}
+sales.push({date:new Date().toLocaleDateString(),total});
+localStorage.setItem("bkc_sales",JSON.stringify(sales));
+alert("تم تسجيل البيع بنجاح");
+cart=[];
+document.getElementById("paid").value="";
+renderCart();showReport();
+}
+function showReport(){
+let today=new Date().toLocaleDateString();
+let todaySales=sales.filter(s=>s.date===today);
+document.getElementById("count").textContent=todaySales.length;
+document.getElementById("revenue").textContent=money(todaySales.reduce((s,x)=>s+x.total,0));
+}
+renderProducts();renderCart();showReport();
+</script>
+</body>
+</html>
+
+const items=[
+{name:"Croissant",price:1.5},
+{name:"Pain au chocolat",price:2},
+{name:"Pain aux raisins",price:2.5},
+{name:"Baguette",price:0.5},
+{name:"Pain complet",price:1},
+{name:"Mille-feuille",price:3.5},
+{name:"Éclair chocolat",price:3.5},
+{name:"Tartelette",price:4},
+{name:"Tarte aux fruits",price:5},
+{name:"Gâteau individuel",price:4},
+{name:"Cake",price:3},
+{name:"Makroudh",price:1.2},
+{name:"Baklawa",price:2.5},
+{name:"Kaak",price:1.5},
+{name:"Pizza",price:7},
+{name:"Coca-Cola",price:3},
+{name:"Eau",price:1}
+];
