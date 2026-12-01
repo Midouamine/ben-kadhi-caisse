@@ -1,35 +1,60 @@
 
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142b4a">
 <title>BEN KADHI CAISSE</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f2f4f7;color:#172033}
 header{background:#142b4a;color:white;padding:20px;text-align:center}
-header h2{margin:0 0 6px}
-main{padding:15px;max-width:850px;margin:auto}
+header h2{margin:0 0 8px}
+main{padding:15px;max-width:900px;margin:auto}
 h3{margin:10px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+button{border:0;border-radius:8px;padding:12px;background:#1769aa;color:white;font-size:15px;cursor:pointer}
+button:active{opacity:.8}
+.tabs button{flex:1}
+.tabs button.active{background:#142b4a}
 .products{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .product,.panel{background:white;padding:15px;border-radius:12px;box-shadow:0 2px 8px #0001}
 .product button{width:100%;margin-top:10px}
-button{border:0;border-radius:8px;padding:12px;background:#1769aa;color:white;font-size:16px;cursor:pointer}
-button:active{opacity:.8}
 .panel{margin-top:15px}
-input{width:100%;padding:12px;border:1px solid #ccd3dc;border-radius:8px;margin:7px 0;font-size:16px}
-.line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee}
+input,select{width:100%;padding:12px;border:1px solid #ccd3dc;border-radius:8px;margin:7px 0;font-size:16px;background:white}
+.line{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eee;gap:8px}
 .total{font-size:22px;font-weight:bold;color:#1769aa}
 .small{color:#667085;font-size:13px}
+.danger{background:#b42318}
+.green{background:#16834a}
+.hidden{display:none}
+.category{background:#e8eef6;color:#142b4a}
 </style>
 </head>
 <body>
 <header>
 <h2>BEN KADHI CAISSE</h2>
 <div>نظام البيع وإدارة الصندوق</div>
+<div class="small" style="color:#dce8f5">المطاعم • البيتزيريا • الحلويات • المخابز</div>
 </header>
+
 <main>
+<div class="tabs">
+<button class="active" onclick="showPage('sale',this)">🛒 البيع</button>
+<button onclick="showPage('productsPage',this)">📦 المنتجات</button>
+<button onclick="showPage('reportPage',this)">📊 التقارير</button>
+</div>
+
+<section id="sale">
+<h3>اختار نوع النشاط</h3>
+<select id="activity" onchange="renderProducts()">
+<option value="all">كل المنتجات</option>
+<option value="restaurant">مطاعم وبيتزيريا</option>
+<option value="bakery">Pâtisserie ومخابز</option>
+</select>
+
 <h3>المنتجات</h3>
 <div class="products" id="products"></div>
 
@@ -40,53 +65,131 @@ input{width:100%;padding:12px;border:1px solid #ccd3dc;border-radius:8px;margin:
 <label>المبلغ المدفوع</label>
 <input id="paid" type="number" min="0" step="0.01" placeholder="أدخل المبلغ">
 <div class="line"><span>الباقي للحريف</span><strong id="change">0.00 د.ت</strong></div>
-<button onclick="finishSale()">تأكيد البيع</button>
+<button class="green" style="width:100%;margin-top:10px" onclick="finishSale()">تأكيد البيع</button>
 </div>
+</section>
 
+<section id="productsPage" class="hidden">
+<div class="panel">
+<h3>إضافة منتج جديد</h3>
+<input id="newName" placeholder="اسم المنتج">
+<input id="newPrice" type="number" min="0" step="0.01" placeholder="السعر بالدينار">
+<select id="newCategory">
+<option value="restaurant">مطاعم وبيتزيريا</option>
+<option value="bakery">Pâtisserie ومخابز</option>
+</select>
+<button onclick="addProduct()">إضافة المنتج</button>
+</div>
+<div class="panel">
+<h3>قائمة المنتجات</h3>
+<div id="productList"></div>
+</div>
+</section>
+
+<section id="reportPage" class="hidden">
 <div class="panel">
 <h3>📊 تقرير اليوم</h3>
 <div class="line"><span>عدد المبيعات</span><strong id="count">0</strong></div>
 <div class="line"><span>مجموع المداخيل</span><strong id="revenue">0.00 د.ت</strong></div>
 <button onclick="showReport()">تحديث التقرير</button>
+<button class="category" onclick="exportCSV()">تحميل تقرير CSV</button>
 </div>
-<p class="small">BEN KADHI CAISSE — النسخة التجريبية الأولى</p>
+</section>
+
+<p class="small" style="text-align:center;margin-top:25px">
+BEN KADHI CAISSE — النسخة التجريبية الأولى
+</p>
 </main>
 
 <script>
-const items=[
-{name:"Pizza Margherita",price:12},
-{name:"Pizza 4 Fromages",price:18},
-{name:"Croissant",price:1.5},
-{name:"Coca-Cola",price:3},
-{name:"Sandwich",price:7},
-{name:"Eau",price:1}
+const defaultItems=[
+{name:"Pizza Margherita",price:12,category:"restaurant"},
+{name:"Pizza 4 Fromages",price:18,category:"restaurant"},
+{name:"Pizza Thon",price:14,category:"restaurant"},
+{name:"Sandwich",price:7,category:"restaurant"},
+{name:"Burger",price:10,category:"restaurant"},
+{name:"Plat du jour",price:15,category:"restaurant"},
+{name:"Coca-Cola",price:3,category:"restaurant"},
+{name:"Eau",price:1,category:"restaurant"},
+
+{name:"Croissant",price:1.5,category:"bakery"},
+{name:"Pain au chocolat",price:2,category:"bakery"},
+{name:"Pain aux raisins",price:2.5,category:"bakery"},
+{name:"Baguette",price:0.5,category:"bakery"},
+{name:"Pain complet",price:1,category:"bakery"},
+{name:"Mille-feuille",price:3.5,category:"bakery"},
+{name:"Éclair chocolat",price:3.5,category:"bakery"},
+{name:"Tartelette",price:4,category:"bakery"},
+{name:"Tarte aux fruits",price:5,category:"bakery"},
+{name:"Gâteau individuel",price:4,category:"bakery"},
+{name:"Cake",price:3,category:"bakery"},
+{name:"Makroudh",price:1.2,category:"bakery"},
+{name:"Baklawa",price:2.5,category:"bakery"},
+{name:"Kaak",price:1.5,category:"bakery"}
 ];
+
+let items=JSON.parse(localStorage.getItem("bkc_products")||"null")||defaultItems;
 let cart=[];
 let sales=JSON.parse(localStorage.getItem("bkc_sales")||"[]");
 
-function money(n){return Number(n).toFixed(2)+" د.ت"}
+function money(n){
+return Number(n).toFixed(2)+" د.ت";
+}
+
+function saveProducts(){
+localStorage.setItem("bkc_products",JSON.stringify(items));
+}
+
+function showPage(id,btn){
+document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+if(id==="productsPage")renderProductList();
+if(id==="reportPage")showReport();
+}
 
 function renderProducts(){
-document.getElementById("products").innerHTML=items.map((p,i)=>
-`<div class="product"><strong>${p.name}</strong><p>${money(p.price)}</p><button onclick="add(${i})">إضافة للسلة +</button></div>`
-).join("");
+let activity=document.getElementById("activity").value;
+let filtered=items.map((p,i)=>({...p,index:i})).filter(p=>activity==="all"||p.category===activity);
+document.getElementById("products").innerHTML=filtered.map(p=>
+`<div class="product">
+<strong>${p.name}</strong>
+<p>${money(p.price)}</p>
+<button onclick="add(${p.index})">إضافة للسلة +</button>
+</div>`
+).join("")||"ما فماش منتجات";
 }
-function add(i){cart.push(items[i]);renderCart()}
+
+function add(i){
+cart.push(items[i]);
+renderCart();
+}
+
+function removeItem(i){
+cart.splice(i,1);
+renderCart();
+}
+
 function renderCart(){
 let el=document.getElementById("cart");
 el.innerHTML=cart.length?cart.map((p,i)=>
-`<div class="line"><span>${p.name}</span><span>${money(p.price)} <button onclick="removeItem(${i})">×</button></span></div>`
+`<div class="line">
+<span>${p.name}</span>
+<span>${money(p.price)} <button class="danger" onclick="removeItem(${i})">×</button></span>
+</div>`
 ).join(""):"السلة فارغة";
 let t=cart.reduce((s,p)=>s+p.price,0);
 document.getElementById("total").textContent=money(t);
 updateChange();
 }
-function removeItem(i){cart.splice(i,1);renderCart()}
+
 function updateChange(){
 let t=cart.reduce((s,p)=>s+p.price,0);
 let paid=Number(document.getElementById("paid").value)||0;
 document.getElementById("change").textContent=money(Math.max(0,paid-t));
 }
+
 document.getElementById("paid").addEventListener("input",updateChange);
 
 function finishSale(){
@@ -94,40 +197,76 @@ let total=cart.reduce((s,p)=>s+p.price,0);
 let paid=Number(document.getElementById("paid").value)||0;
 if(!cart.length){alert("السلة فارغة");return}
 if(paid<total){alert("المبلغ المدفوع غير كافٍ");return}
-sales.push({date:new Date().toLocaleDateString(),total});
+sales.push({
+date:new Date().toLocaleDateString(),
+time:new Date().toLocaleTimeString(),
+total:total
+});
 localStorage.setItem("bkc_sales",JSON.stringify(sales));
 alert("تم تسجيل البيع بنجاح");
 cart=[];
 document.getElementById("paid").value="";
-renderCart();showReport();
+renderCart();
+showReport();
 }
+
+function addProduct(){
+let name=document.getElementById("newName").value.trim();
+let price=Number(document.getElementById("newPrice").value);
+let category=document.getElementById("newCategory").value;
+if(!name||!Number.isFinite(price)||price<=0){
+alert("أدخل اسم المنتج وسعراً صحيحاً");
+return;
+}
+items.push({name,price,category});
+saveProducts();
+document.getElementById("newName").value="";
+document.getElementById("newPrice").value="";
+renderProductList();
+renderProducts();
+alert("تمت إضافة المنتج");
+}
+
+function renderProductList(){
+document.getElementById("productList").innerHTML=items.map((p,i)=>
+`<div class="line">
+<span>${p.name}<br><small>${p.category==="restaurant"?"مطاعم وبيتزيريا":"Pâtisserie ومخابز"}</small></span>
+<strong>${money(p.price)}</strong>
+<button class="danger" onclick="deleteProduct(${i})">حذف</button>
+</div>`
+).join("");
+}
+
+function deleteProduct(i){
+if(!confirm("تحب تحذف المنتج؟"))return;
+items.splice(i,1);
+saveProducts();
+renderProductList();
+renderProducts();
+}
+
 function showReport(){
 let today=new Date().toLocaleDateString();
 let todaySales=sales.filter(s=>s.date===today);
 document.getElementById("count").textContent=todaySales.length;
 document.getElementById("revenue").textContent=money(todaySales.reduce((s,x)=>s+x.total,0));
 }
-renderProducts();renderCart();showReport();
+
+function exportCSV(){
+let rows=["Date,Time,Total"];
+sales.forEach(s=>rows.push(`${s.date},${s.time},${s.total}`));
+let blob=new Blob(["\uFEFF"+rows.join("\n")],{type:"text/csv;charset=utf-8"});
+let url=URL.createObjectURL(blob);
+let a=document.createElement("a");
+a.href=url;
+a.download="BEN-KADHI-CAISSE-report.csv";
+a.click();
+URL.revokeObjectURL(url);
+}
+
+renderProducts();
+renderCart();
+showReport();
 </script>
 </body>
 </html>
-
-const items=[
-{name:"Croissant",price:1.5},
-{name:"Pain au chocolat",price:2},
-{name:"Pain aux raisins",price:2.5},
-{name:"Baguette",price:0.5},
-{name:"Pain complet",price:1},
-{name:"Mille-feuille",price:3.5},
-{name:"Éclair chocolat",price:3.5},
-{name:"Tartelette",price:4},
-{name:"Tarte aux fruits",price:5},
-{name:"Gâteau individuel",price:4},
-{name:"Cake",price:3},
-{name:"Makroudh",price:1.2},
-{name:"Baklawa",price:2.5},
-{name:"Kaak",price:1.5},
-{name:"Pizza",price:7},
-{name:"Coca-Cola",price:3},
-{name:"Eau",price:1}
-];
